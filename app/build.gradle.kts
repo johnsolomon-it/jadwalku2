@@ -49,10 +49,9 @@ android {
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
     }
-  debug {
+debug {
     signingConfig = signingConfigs.getByName("debugConfig")
-    signingConfig?.storeFile = file("${System.getProperty("user.home")}/.android/debug.keystore")
-  }
+}
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11
