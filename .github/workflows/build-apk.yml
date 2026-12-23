@@ -37,6 +37,15 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
           
+      - name: Verify Debug Keystore
+        run: |
+          echo "Current directory:"
+          pwd
+          echo "Generated keystore:"
+          ls -l debug.keystore
+          echo "Home keystore:"
+          ls -l ~/.android/debug.keystore || true
+          
       - name: Build debug APK
         run: |
           chmod +x ./gradlew
