@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>JadwalKu Android</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        'android-bg': '#0D0D10',
+                        'android-surface': '#141418',
+                        'android-card': '#1C1C21',
+                        'android-border': '#27272E',
+                        'accent': '#F59E0B',
+                        'accent-soft': 'rgba(245, 158, 11, 0.14)'
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        body { background: #0D0D10; color: #F4F4F5; font-family: 'Inter', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes sheetUp {
+            from { transform: translateY(100%); opacity: 0.6; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-sheet { animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(0.8); }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.8); }
+    </style>
+</head>
+<body class="bg-android-bg text-zinc-100 font-sans antialiased flex flex-col min-h-[100dvh] h-[100dvh] overflow-hidden select-none">
+
+    <!-- Container Utama Full-Screen Android -->
+    <div id="app-shell" class="relative w-full h-full bg-android-bg flex flex-col overflow-hidden">
+
+        <!-- 1. Konten Utama -->
+        <main class="relative flex-1 overflow-hidden">
+
+            <!-- TAB: BERANDA -->
+            <section id="tab-home" class="h-full flex flex-col p-3.5 gap-3">
+                <!-- Panel Atas: 1 Kartu Bersih (Tap hanya untuk melihat & mengedit catatan) -->
+                <div id="hero-card"
+                     class="relative flex-[0.44] min-h-[210px] w-full rounded-2xl bg-android-surface border border-android-border overflow-hidden flex flex-col justify-between p-5 cursor-pointer active:scale-[0.99] transition-transform">
+                    <div id="hero-bg-layer" class="absolute inset-0 bg-cover bg-center opacity-0 transition-opacity duration-300 pointer-events-none"></div>
+                    <div id="hero-bg-overlay" class="absolute inset-0 bg-gradient-to-t from-[#0D0D10]/95 via-[#0D0D10]/80 to-[#0D0D10]/65 opacity-0 pointer-events-none"></div>
+
+                    <!-- Header Tipis Kartu -->
+                    <div class="relative z-10 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span id="hero-status-dot" class="w-2 h-2 rounded-full bg-accent"></span>
+                            <span id="hero-status-text" class="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-300">Agenda Aktif</span>
+                        </div>
+                        <span id="hero-date-label" class="text-xs font-medium text-zinc-400"></span>
+                    </div>
+
+                    <!-- Fokus Utama: Judul & Catatan -->
+                    <div class="relative z-10 my-auto py-3">
+                        <h1 id="hero-title" class="text-[22px] sm:text-2xl font-bold tracking-tight text-white leading-snug line-clamp-2">
+                            Belum ada kegiatan
+                        </h1>
+                        <p id="hero-note-preview" class="mt-2 text-xs sm:text-sm text-zinc-400 leading-relaxed line-clamp-3">
+                            Ketuk tanggal di kalender untuk menambah atau mengatur kegiatan.
+                        </p>
+                    </div>
+
+                    <!-- Footer Bersih -->
+                    <div class="relative z-10 flex items-center justify-between pt-3 border-t border-white/10">
+                        <div class="flex items-center gap-2 text-xs text-zinc-300 font-medium">
+                            <svg class="w-3.5 h-3.5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>
+                            </svg>
+                            <span id="hero-time-label">--:--</span>
+                            <span id="hero-alarm-icon" class="hidden text-accent" title="Alarm aktif">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 01-3.46 0"></path>
+                                </svg>
+                            </span>
+                        </div>
+                        <span class="text-[11px] font-medium text-amber-400/90 flex items-center gap-1">
+                            Catatan
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path d="M9 18l6-6-6-6"></path>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Panel Bawah: Kalender -->
+                <div class="flex-[0.56] bg-android-surface border border-android-border rounded-2xl p-3.5 flex flex-col overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h2 id="calendar-month-year" class="text-sm font-semibold text-zinc-100"></h2>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button id="btn-today" class="px-2.5 py-1.5 rounded-lg bg-android-card hover:bg-zinc-700/60 border border-android-border text-[11px] font-medium text-zinc-300 transition">Hari Ini</button>
+                            <button id="btn-prev-month" class="w-8 h-8 rounded-lg bg-android-card hover:bg-zinc-700/60 border border-android-border flex items-center justify-center text-zinc-300 transition" aria-label="Bulan sebelumnya">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg>
+                            </button>
+                            <button id="btn-next-month" class="w-8 h-8 rounded-lg bg-android-card hover:bg-zinc-700/60 border border-android-border flex items-center justify-center text-zinc-300 transition" aria-label="Bulan berikutnya">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-1.5">
+                        <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+                    </div>
+
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-1 flex-1 auto-rows-fr"></div>
+                </div>
+            </section>
+
+            <!-- TAB: NOTES -->
+            <section id="tab-notes" class="hidden h-full flex flex-col p-4 gap-3 overflow-hidden">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-white">Notes</h2>
+                        <p class="text-xs text-zinc-400">Ketuk catatan untuk mengedit</p>
+                    </div>
+                </div>
+                <div id="notes-list" class="flex-1 overflow-y-auto no-scrollbar space-y-2.5 pb-20"></div>
+            </section>
+
+            <!-- TAB: SPIN WHEEL -->
+            <section id="tab-spin" class="hidden h-full flex flex-col p-4 gap-3 overflow-y-auto no-scrollbar pb-24">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-white">Spin Wheel</h2>
+                        <p class="text-xs text-zinc-400">Acak pilihan & simpan setlist berbeda</p>
+                    </div>
+                </div>
+
+                <!-- Roda Putar -->
+                <div class="bg-android-surface border border-android-border rounded-2xl p-4 flex flex-col items-center gap-3">
+                    <div class="relative w-56 h-56 flex items-center justify-center">
+                        <div class="absolute -top-2 z-10 w-0 h-0 border-l-[10px] border-r-[10px] border-t-[16px] border-l-transparent border-r-transparent border-t-accent drop-shadow"></div>
+                        <canvas id="spin-canvas" class="w-full h-full rounded-full"></canvas>
+                    </div>
+                    <div id="spin-result" class="text-sm font-semibold text-amber-400 min-h-[20px] text-center"></div>
+                    <button id="btn-spin-now" class="w-full py-2.5 rounded-xl bg-accent hover:bg-amber-400 text-zinc-950 font-semibold text-sm transition active:scale-[0.99]">
+                        Putar Roda
+                    </button>
+                </div>
+
+                <!-- Kelola Item Spin -->
+                <div class="bg-android-surface border border-android-border rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex gap-2">
+                        <input id="spin-item-input" type="text" placeholder="Tambah pilihan..." class="flex-1 px-3 py-2 rounded-xl bg-android-card border border-android-border text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-accent">
+                        <button id="btn-add-spin-item" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-android-border text-sm font-medium text-white">Tambah</button>
+                    </div>
+                    <div id="spin-items-list" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- Save Setlist Spin -->
+                <div class="bg-android-surface border border-android-border rounded-2xl p-3.5 space-y-2.5">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Setlist Tersimpan</h3>
+                    <div class="flex gap-2">
+                        <input id="spin-setlist-name" type="text" placeholder="Nama setlist (mis: Makan Siang)" class="flex-1 px-3 py-2 rounded-xl bg-android-card border border-android-border text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-accent">
+                        <button id="btn-save-setlist" class="px-4 py-2 rounded-xl bg-accent-soft border border-accent/40 text-amber-400 text-sm font-semibold hover:bg-accent/20">Simpan</button>
+                    </div>
+                    <div id="spin-setlists-container" class="space-y-2"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- FAB Tambah (+) -->
+        <button id="fab-add" class="absolute right-4 bottom-20 z-30 w-14 h-14 rounded-2xl bg-accent hover:bg-amber-400 text-zinc-950 shadow-lg flex items-center justify-center active:scale-95 transition" aria-label="Tambah">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path d="M12 5v14M5 12h14"></path>
+            </svg>
+        </button>
+
+        <!-- Bottom Navigation Android -->
+        <nav class="h-16 bg-android-surface border-t border-android-border grid grid-cols-3 shrink-0 z-20">
+            <button data-tab="home" class="nav-btn flex flex-col items-center justify-center gap-1 text-accent">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="18" rx="3"></rect><path d="M16 2v4M8 2v4M3 10h18"></path>
+                </svg>
+                <span class="text-[11px] font-medium">Beranda</span>
+            </button>
+            <button data-tab="notes" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path>
+                </svg>
+                <span class="text-[11px] font-medium">Notes</span>
+            </button>
+            <button data-tab="spin" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9"></circle><path d="M12 3v9l6.5 6.5M12 12L5.5 18.5"></path>
+                </svg>
+                <span class="text-[11px] font-medium">Spin</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- MODAL: CATATAN KARTU ATAS (Tap Kartu Atas) -->
+    <div id="modal-hero-note" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end justify-center">
+        <div class="animate-sheet w-full max-w-lg bg-android-surface border-t border-android-border rounded-t-3xl p-5 space-y-4">
+            <div class="w-10 h-1 rounded-full bg-zinc-700 mx-auto"></div>
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 id="hero-note-modal-title" class="text-base font-bold text-white">Catatan Kegiatan</h3>
+                    <p id="hero-note-modal-time" class="text-xs text-zinc-400 mt-0.5"></p>
+                </div>
+                <button onclick="closeModal('modal-hero-note')" class="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <textarea id="hero-note-textarea" rows="5" placeholder="Tulis catatan untuk kegiatan ini..." class="w-full p-3 rounded-xl bg-android-card border border-android-border text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-accent resize-none"></textarea>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('modal-hero-note')" class="px-4 py-2 rounded-xl bg-android-card text-sm font-medium text-zinc-300">Tutup</button>
+                <button id="btn-save-hero-note" class="px-4 py-2 rounded-xl bg-accent text-zinc-950 text-sm font-semibold">Simpan Catatan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DAFTAR KEGIATAN HARIAN (Tap Angka Tanggal) -->
+    <div id="modal-day-list" class="hidden fixed inset-0 z-40 bg-black/70 flex items-end justify-center">
+        <div class="animate-sheet w-full max-w-lg max-h-[82dvh] bg-android-surface border-t border-android-border rounded-t-3xl p-5 flex flex-col gap-3">
+            <div class="w-10 h-1 rounded-full bg-zinc-700 mx-auto shrink-0"></div>
+            <div class="flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="day-list-title" class="text-base font-bold text-white">Kegiatan</h3>
+                    <p class="text-xs text-zinc-400">Atur kegiatan pada tanggal ini</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-add-from-day" class="px-3 py-1.5 rounded-lg bg-accent text-zinc-950 text-xs font-semibold">+ Tambah</button>
+                    <button onclick="closeModal('modal-day-list')" class="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-800">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            </div>
+            <div id="day-tasks-container" class="flex-1 overflow-y-auto no-scrollbar space-y-2.5 pb-4"></div>
+        </div>
+    </div>
+
+    <!-- MODAL: TAMBAH / EDIT KEGIATAN -->
+    <div id="modal-task-form" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end justify-center">
+        <div class="animate-sheet w-full max-w-lg max-h-[90dvh] bg-android-surface border-t border-android-border rounded-t-3xl p-5 flex flex-col gap-3 overflow-y-auto no-scrollbar">
+            <div class="w-10 h-1 rounded-full bg-zinc-700 mx-auto shrink-0"></div>
+            <div class="flex items-center justify-between">
+                <h3 id="task-form-title" class="text-base font-bold text-white">Tambah Kegiatan</h3>
+                <button onclick="closeModal('modal-task-form')" class="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <form id="task-form" class="space-y-3">
+                <input type="hidden" id="task-id">
+                <div>
+                    <label class="text-xs text-zinc-400 block mb-1">Nama Kegiatan</label>
+                    <input id="task-title" type="text" required placeholder="Contoh: Belajar / Meeting" class="w-full px-3 py-2.5 rounded-xl bg-android-card border border-android-border text-sm text-white focus:outline-none focus:border-accent">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-xs text-zinc-400 block mb-1">Tanggal</label>
+                        <input id="task-date" type="date" required class="w-full px-3 py-2 rounded-xl bg-android-card border border-android-border text-sm text-white focus:outline-none focus:border-accent">
+                    </div>
+                    <div>
+                        <label class="text-xs text-zinc-400 block mb-1">Jenis Kegiatan</label>
+                        <select id="task-type" class="w-full px-3 py-2 rounded-xl bg-android-card border border-android-border text-sm text-white focus:outline-none focus:border-accent">
+                            <option value="biasa">Biasa</option>
+                            <option value="permanen">Permanen</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-xs text-zinc-400 block mb-1">Jam Awal</label>
+                        <input id="task-start" type="time" class="w-full px-3 py-2 rounded-xl bg-android-card border border-android-border text-sm text-white focus:outline-none focus:border-accent">
+                    </div>
+                    <div id="end-time-wrapper">
+                        <label class="text-xs text-zinc-400 block mb-1">Jam Akhir</label>
+                        <input id="task-end" type="time" class="w-full px-3 py-2 rounded-xl bg-android-card border border-android-border text-sm text-white focus:outline-none focus:border-accent">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs text-zinc-400 block mb-1">Catatan</label>
+                    <textarea id="task-note" rows="2" placeholder="Opsional..." class="w-full px-3 py-2 rounded-xl bg-android-card border border-android-border text-sm text-white focus:outline-none focus:border-accent resize-none"></textarea>
+                </div>
+
+                <!-- Alarm & Ringtone -->
+                <div class="p-3 rounded-xl bg-android-card border border-android-border space-y-2.5">
+                    <label class="flex items-center justify-between text-sm text-zinc-200">
+                        <span>Aktifkan Alarm</span>
+                        <input id="task-alarm" type="checkbox" class="w-4 h-4 accent-amber-500">
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <select id="task-ringtone" class="flex-1 px-2.5 py-2 rounded-lg bg-android-surface border border-android-border text-xs text-white focus:outline-none">
+                            <option value="classic">Klasik</option>
+                            <option value="chime">Chime</option>
+                            <option value="pulse">Pulse</option>
+                            <option value="device">Audio Device</option>
+                        </select>
+                        <button type="button" id="btn-test-ringtone" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-amber-400">Tes</button>
+                    </div>
+                    <div id="device-audio-wrap" class="hidden space-y-1">
+                        <input id="task-audio-file" type="file" accept="audio/*" class="w-full text-xs text-zinc-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-zinc-800 file:text-zinc-200">
+                        <p id="task-audio-name" class="text-[11px] text-zinc-500 truncate"></p>
+                    </div>
+                </div>
+
+                <!-- Gambar Kartu -->
+                <div class="p-3 rounded-xl bg-android-card border border-android-border space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-zinc-300">Gambar Latar Kartu</span>
+                        <button type="button" id="btn-clear-image" class="hidden text-[11px] text-red-400">Hapus Gambar</button>
+                    </div>
+                    <input id="task-image-file" type="file" accept="image/*" class="w-full text-xs text-zinc-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-zinc-800 file:text-zinc-200">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-task-form')" class="px-4 py-2.5 rounded-xl bg-android-card text-sm text-zinc-300">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-accent text-zinc-950 text-sm font-semibold">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: TAMBAH / EDIT NOTE -->
+    <div id="modal-note-form" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end justify-center">
+        <div class="animate-sheet w-full max-w-lg bg-android-surface border-t border-android-border rounded-t-3xl p-5 space-y-3">
+            <div class="w-10 h-1 rounded-full bg-zinc-700 mx-auto"></div>
+            <div class="flex items-center justify-between">
+                <h3 id="note-form-title" class="text-base font-bold text-white">Tambah Catatan</h3>
+                <button onclick="closeModal('modal-note-form')" class="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form id="note-form" class="space-y-3">
+                <input type="hidden" id="note-id">
+                <input id="note-title" type="text" required placeholder="Judul catatan" class="w-full px-3 py-2.5 rounded-xl bg-android-card border border-android-border text-sm text-white focus:outline-none focus:border-accent">
+                <textarea id="note-body" rows="5" placeholder="Tulis isi catatan..." class="w-full px-3 py-2.5 rounded-xl bg-android-card border border-android-border text-sm text-white focus:outline-none focus:border-accent resize-none"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-note-form')" class="px-4 py-2 rounded-xl bg-android-card text-sm text-zinc-300">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-accent text-zinc-950 text-sm font-semibold">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-zinc-800 border border-zinc-700 text-xs font-medium text-white shadow-lg"></div>
+
+    <script>
+        // ===== UTILITAS TANGGAL & WAKTU =====
+        function getTodayISO() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatHeaderDate(iso) {
+            if (!iso) return '';
+            const [y, m, d] = iso.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            return dt.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+        }
+
+        function toMinutes(hhmm) {
+            if (!hhmm) return null;
+            const [h, m] = hhmm.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function getCurrentMinutes() {
+            const now = new Date();
+            return now.getHours() * 60 + now.getMinutes();
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+        }
+
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        // ===== STATE & STORAGE =====
+        const KEYS = {
+            tasks: 'jadwalku_tasks_v3',
+            notes: 'jadwalku_notes_v3',
+            spinItems: 'jadwalku_spin_items_v3',
+            spinSetlists: 'jadwalku_spin_setlists_v3'
+        };
+
+        let activeTab = 'home';
+        let selectedDate = getTodayISO();
+        let calYear = new Date().getFullYear();
+        let calMonth = new Date().getMonth();
+
+        let tempImageData = '';
+        let tempAudioData = '';
+        let tempAudioName = '';
+        let heroTaskId = null;
+
+        let tasks = JSON.parse(localStorage.getItem(KEYS.tasks) || 'null') || [
+            {
+                id: 't-demo-1',
+                title: 'Rutinitas Pagi',
+                date: getTodayISO(),
+                type: 'permanen',
+                start: '06:00',
+                end: '08:00',
+                note: 'Olahraga ringan, sarapan, dan cek agenda hari ini.',
+                alarm: false,
+                ringtone: 'classic',
+                audioData: '',
+                audioName: '',
+                imageData: '',
+                doneDates: {}
+            }
+        ];
+
+        let notes = JSON.parse(localStorage.getItem(KEYS.notes) || 'null') || [
+            { id: 'n-demo-1', title: 'Catatan Awal', body: 'Ketuk catatan ini untuk mengedit atau tekan tombol + untuk menambah catatan baru.' }
+        ];
+
+        let spinItems = JSON.parse(localStorage.getItem(KEYS.spinItems) || 'null') || ['Makan Padang', 'Bakso', 'Nasi Goreng', 'Mie Ayam'];
+        let spinSetlists = JSON.parse(localStorage.getItem(KEYS.spinSetlists) || '[]');
+
+        function saveTasks() { localStorage.setItem(KEYS.tasks, JSON.stringify(tasks)); }
+        function saveNotes() { localStorage.setItem(KEYS.notes, JSON.stringify(notes)); }
+        function saveSpinItems() { localStorage.setItem(KEYS.spinItems, JSON.stringify(spinItems)); }
+        function saveSpinSetlists() { localStorage.setItem(KEYS.spinSetlists, JSON.stringify(spinSetlists)); }
+
+        // ===== LOGIKA AUDIO / ALARM =====
+        let audioCtx = null;
+        const customAudioEl = new Audio();
+
+        function playRingtone(type, customData) {
+            try {
+                if (type === 'device' && customData) {
+                    customAudioEl.pause();
+                    customAudioEl.src = customData;
+                    customAudioEl.currentTime = 0;
+                    customAudioEl.play().catch(() => showToast('Gagal memutar audio device'));
+                    return;
+                }
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                const freqs = type === 'chime' ? [523, 659, 784] : type === 'pulse' ? [440, 440, 587] : [587, 880];
+                freqs.forEach((f, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type === 'pulse' ? 'square' : 'sine';
+                    osc.frequency.value = f;
+                    gain.gain.setValueAtTime(0.08, now + idx * 0.16);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.15);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.16);
+                    osc.stop(now + idx * 0.16 + 0.16);
+                });
+            } catch (e) {
+                showToast('Audio tidak tersedia');
+            }
+        }
+
+        // ===== LOGIKA TUGAS =====
+        function getTasksForDate(dateISO) {
+            return tasks.filter(t => {
+                if (t.type === 'permanen') return dateISO >= t.date;
+                return t.date === dateISO;
+            });
+        }
+
+        function isTaskPastTime(task, dateISO) {
+            if (dateISO !== getTodayISO()) return false;
+            const nowM = getCurrentMinutes();
+            const startM = toMinutes(task.start);
+            const endM = toMinutes(task.end);
+            if (startM === null) return false;
+            if (endM !== null) {
+                if (endM < startM) return false; // lintas tengah malam
+                return nowM > endM;
+            }
+            return nowM > startM + 59;
+        }
+
+        function isTaskDoneOnDate(task, dateISO) {
+            if (task.doneDates && task.doneDates[dateISO]) return true;
+            return isTaskPastTime(task, dateISO);
+        }
+
+        function getHeroTask(dateISO) {
+            const list = getTasksForDate(dateISO);
+            if (!list.length) return null;
+
+            // Biasa (Non-Permanen) menutupi kartu utama berapapun jamnya jika belum selesai
+            const biasa = list.find(t => t.type === 'biasa' && !(t.doneDates && t.doneDates[dateISO]));
+            if (biasa) return { task: biasa, status: 'Agenda Aktif' };
+
+            const nowM = getCurrentMinutes();
+            const permanen = list.filter(t => t.type === 'permanen').map(t => {
+                const startM = toMinutes(t.start);
+                const endM = toMinutes(t.end);
+                let active = false;
+                let upcoming = false;
+                if (startM !== null) {
+                    if (endM !== null) {
+                        if (endM >= startM) {
+                            active = nowM >= startM && nowM <= endM;
+                            upcoming = nowM < startM;
+                        } else {
+                            active = nowM >= startM || nowM <= endM;
+                            upcoming = nowM > endM && nowM < startM;
+                        }
+                    } else {
+                        active = nowM >= startM && nowM <= startM + 59;
+                        upcoming = nowM < startM;
+                    }
+                }
+                return { t, startM: startM ?? 9999, active, upcoming };
+            });
+
+            const current = permanen.find(x => x.active);
+            if (current) return { task: current.t, status: 'Berlangsung' };
+
+            const next = permanen.filter(x => x.upcoming).sort((a, b) => a.startM - b.startM)[0];
+            if (next) return { task: next.t, status: 'Berikutnya' };
+
+            const fallback = permanen.sort((a, b) => a.startM - b.startM)[permanen.length - 1];
+            if (fallback) return { task: fallback.t, status: isTaskPastTime(fallback.t, dateISO) ? 'Selesai' : 'Agenda Aktif' };
+
+            return null;
+        }
+
+        function formatTimeRange(task) {
+            if (!task.start) return 'Tanpa jam';
+            if (task.end) return `${task.start} - ${task.end}`;
+            return task.start;
+        }
+
+        // ===== RENDER KARTU ATAS =====
+        function renderSummaryCard() {
+            const hero = getHeroTask(selectedDate);
+            const titleEl = document.getElementById('hero-title');
+            const noteEl = document.getElementById('hero-note-preview');
+            const dateEl = document.getElementById('hero-date-label');
+            const timeEl = document.getElementById('hero-time-label');
+            const statusText = document.getElementById('hero-status-text');
+            const statusDot = document.getElementById('hero-status-dot');
+            const alarmIcon = document.getElementById('hero-alarm-icon');
+            const bgLayer = document.getElementById('hero-bg-layer');
+            const bgOverlay = document.getElementById('hero-bg-overlay');
+
+            dateEl.textContent = formatHeaderDate(selectedDate);
+
+            if (!hero) {
+                heroTaskId = null;
+                titleEl.textContent = 'Tidak ada kegiatan';
+                noteEl.textContent = 'Ketuk tanggal di kalender untuk menambah atau mengatur kegiatan.';
+                timeEl.textContent = '--:--';
+                statusText.textContent = 'Kosong';
+                statusDot.className = 'w-2 h-2 rounded-full bg-zinc-600';
+                alarmIcon.classList.add('hidden');
+                bgLayer.style.opacity = '0';
+                bgOverlay.style.opacity = '0';
+                return;
+            }
+
+            const { task, status } = hero;
+            heroTaskId = task.id;
+            titleEl.textContent = task.title;
+            noteEl.textContent = task.note && task.note.trim() ? task.note : 'Ketuk kartu ini untuk menambahkan catatan.';
+            timeEl.textContent = formatTimeRange(task);
+            statusText.textContent = status;
+            statusDot.className = status === 'Selesai'
+                ? 'w-2 h-2 rounded-full bg-emerald-500'
+                : 'w-2 h-2 rounded-full bg-accent';
+
+            alarmIcon.classList.toggle('hidden', !task.alarm);
+
+            if (task.imageData) {
+                bgLayer.style.backgroundImage = `url(${task.imageData})`;
+                bgLayer.style.opacity = '1';
+                bgOverlay.style.opacity = '1';
+            } else {
+                bgLayer.style.opacity = '0';
+                bgOverlay.style.opacity = '0';
+            }
+        }
+
+        // ===== RENDER KALENDER =====
+        function renderCalendar() {
+            const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            document.getElementById('calendar-month-year').textContent = `${monthNames[calMonth]} ${calYear}`;
+
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            const firstDay = new Date(calYear, calMonth, 1).getDay();
+            const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+            const todayISO = getTodayISO();
+
+            for (let i = 0; i < firstDay; i++) {
+                grid.appendChild(document.createElement('div'));
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const dayTasks = getTasksForDate(iso);
+                const isToday = iso === todayISO;
+                const isSelected = iso === selectedDate;
+
+                const btn = document.createElement('button');
+                btn.className = `relative rounded-xl flex flex-col items-center justify-center text-xs font-medium transition active:scale-95 ${
+                    isSelected
+                        ? 'bg-accent text-zinc-950 font-bold'
+                        : isToday
+                            ? 'bg-android-card text-amber-400 border border-accent/50'
+                            : 'text-zinc-300 hover:bg-android-card'
+                }`;
+                btn.innerHTML = `<span>${d}</span>`;
+
+                if (dayTasks.length > 0) {
+                    const dot = document.createElement('span');
+                    dot.className = `w-1 h-1 rounded-full mt-0.5 ${isSelected ? 'bg-zinc-950' : 'bg-accent'}`;
+                    btn.appendChild(dot);
+                }
+
+                btn.addEventListener('click', () => {
+                    selectedDate = iso;
+                    renderCalendar();
+                    renderSummaryCard();
+                    openDayListModal(iso);
+                });
+
+                grid.appendChild(btn);
+            }
+        }
+
+        // ===== MODAL DAFTAR KEGIATAN HARIAN =====
+        function openDayListModal(dateISO) {
+            document.getElementById('day-list-title').textContent = formatHeaderDate(dateISO);
+            renderDayTasks(dateISO);
+            openModal('modal-day-list');
+        }
+
+        function renderDayTasks(dateISO) {
+            const container = document.getElementById('day-tasks-container');
+            const list = getTasksForDate(dateISO).sort((a, b) => (toMinutes(a.start) ?? 9999) - (toMinutes(b.start) ?? 9999));
+
+            if (!list.length) {
+                container.innerHTML = `<div class="py-10 text-center text-xs text-zinc-500">Belum ada kegiatan pada tanggal ini.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(t => {
+                const done = isTaskDoneOnDate(t, dateISO);
+                return `
+                    <div class="p-3 rounded-xl bg-android-card border border-android-border flex items-start gap-3">
+                        <button onclick="toggleTaskDone('${t.id}', '${dateISO}')" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${done ? 'bg-accent border-accent text-zinc-950' : 'border-zinc-600'}">
+                            ${done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg>' : ''}
+                        </button>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2">
+                                <p class="text-sm font-semibold truncate ${done ? 'line-through text-zinc-500' : 'text-white'}">${escapeHtml(t.title)}</p>
+                            </div>
+                            <p class="text-[11px] text-zinc-400 mt-0.5">${formatTimeRange(t)}${t.type === 'permanen' ? ' · Permanen' : ' · Biasa'}${t.alarm ? ' · Alarm' : ''}</p>
+                            ${t.note ? `<p class="text-xs text-zinc-400 mt-1 line-clamp-2">${escapeHtml(t.note)}</p>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="openEditModal('${t.id}')" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-700/60" title="Edit">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 113 3L7 19l-4 1 1-4z"></path></svg>
+                            </button>
+                            <button onclick="deleteTask('${t.id}')" class="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-700/60" title="Hapus">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.toggleTaskDone = function(id, dateISO) {
+            const idx = tasks.findIndex(t => t.id === id);
+            if (idx === -1) return;
+            const task = tasks[idx];
+            if (task.type === 'biasa') {
+                tasks.splice(idx, 1);
+                showToast('Kegiatan selesai & dihapus');
+            } else {
+                if (!task.doneDates) task.doneDates = {};
+                task.doneDates[dateISO] = !task.doneDates[dateISO];
+            }
+            saveTasks();
+            renderDayTasks(dateISO);
+            renderCalendar();
+            renderSummaryCard();
+        };
+
+        window.deleteTask = function(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+            renderDayTasks(selectedDate);
+            renderCalendar();
+            renderSummaryCard();
+            showToast('Kegiatan dihapus');
+        };
+
+        // ===== FORM TAMBAH / EDIT KEGIATAN =====
+        function openAddTaskModal(defaultDate) {
+            document.getElementById('task-form-title').textContent = 'Tambah Kegiatan';
+            document.getElementById('task-form').reset();
+            document.getElementById('task-id').value = '';
+            document.getElementById('task-date').value = defaultDate || selectedDate;
+            document.getElementById('task-type').value = 'biasa';
+            tempImageData = '';
+            tempAudioData = '';
+            tempAudioName = '';
+            document.getElementById('btn-clear-image').classList.add('hidden');
+            document.getElementById('task-audio-name').textContent = '';
+            updateTaskFormUI();
+            openModal('modal-task-form');
+        }
+
+        window.openEditModal = function(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            document.getElementById('task-form-title').textContent = 'Edit Kegiatan';
+            document.getElementById('task-id').value = task.id;
+            document.getElementById('task-title').value = task.title || '';
+            document.getElementById('task-date').value = task.date || selectedDate;
+            document.getElementById('task-type').value = task.type || 'biasa';
+            document.getElementById('task-start').value = task.start || '';
+            document.getElementById('task-end').value = task.end || '';
+            document.getElementById('task-note').value = task.note || '';
+            document.getElementById('task-alarm').checked = !!task.alarm;
+            document.getElementById('task-ringtone').value = task.ringtone || 'classic';
+            tempImageData = task.imageData || '';
+            tempAudioData = task.audioData || '';
+            tempAudioName = task.audioName || '';
+            document.getElementById('btn-clear-image').classList.toggle('hidden', !tempImageData);
+            document.getElementById('task-audio-name').textContent = tempAudioName ? `File: ${tempAudioName}` : '';
+            updateTaskFormUI();
+            openModal('modal-task-form');
+        };
+
+        function updateTaskFormUI() {
+            const isDevice = document.getElementById('task-ringtone').value === 'device';
+            document.getElementById('device-audio-wrap').classList.toggle('hidden', !isDevice);
+        }
+
+        document.getElementById('task-ringtone').addEventListener('change', updateTaskFormUI);
+
+        document.getElementById('btn-test-ringtone').addEventListener('click', () => {
+            playRingtone(document.getElementById('task-ringtone').value, tempAudioData);
+        });
+
+        document.getElementById('task-image-file').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                tempImageData = ev.target.result;
+                document.getElementById('btn-clear-image').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('btn-clear-image').addEventListener('click', () => {
+            tempImageData = '';
+            document.getElementById('task-image-file').value = '';
+            document.getElementById('btn-clear-image').classList.add('hidden');
+        });
+
+        document.getElementById('task-audio-file').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            tempAudioName = file.name;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                tempAudioData = ev.target.result;
+                document.getElementById('task-audio-name').textContent = `File: ${tempAudioName}`;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('task-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const id = document.getElementById('task-id').value;
+            const payload = {
+                id: id || `t-${Date.now()}`,
+                title: document.getElementById('task-title').value.trim(),
+                date: document.getElementById('task-date').value,
+                type: document.getElementById('task-type').value,
+                start: document.getElementById('task-start').value,
+                end: document.getElementById('task-end').value,
+                note: document.getElementById('task-note').value.trim(),
+                alarm: document.getElementById('task-alarm').checked,
+                ringtone: document.getElementById('task-ringtone').value,
+                audioData: tempAudioData,
+                audioName: tempAudioName,
+                imageData: tempImageData
+            };
+
+            if (id) {
+                const idx = tasks.findIndex(t => t.id === id);
+                if (idx !== -1) {
+                    payload.doneDates = tasks[idx].doneDates || {};
+                    tasks[idx] = payload;
+                }
+                showToast('Kegiatan diperbarui');
+            } else {
+                payload.doneDates = {};
+                tasks.push(payload);
+                showToast('Kegiatan ditambahkan');
+            }
+
+            saveTasks();
+            closeModal('modal-task-form');
+            renderCalendar();
+            renderSummaryCard();
+            if (!document.getElementById('modal-day-list').classList.contains('hidden')) {
+                renderDayTasks(selectedDate);
+            }
+        });
+
+        // ===== TAP KARTU ATAS (CATATAN SAJA) =====
+        document.getElementById('hero-card').addEventListener('click', () => {
+            if (!heroTaskId) {
+                showToast('Pilih tanggal di kalender untuk menambah kegiatan');
+                return;
+            }
+            const task = tasks.find(t => t.id === heroTaskId);
+            if (!task) return;
+            document.getElementById('hero-note-modal-title').textContent = task.title;
+            document.getElementById('hero-note-modal-time').textContent = `${formatHeaderDate(selectedDate)} · ${formatTimeRange(task)}`;
+            document.getElementById('hero-note-textarea').value = task.note || '';
+            openModal('modal-hero-note');
+        });
+
+        document.getElementById('btn-save-hero-note').addEventListener('click', () => {
+            const task = tasks.find(t => t.id === heroTaskId);
+            if (!task) return;
+            task.note = document.getElementById('hero-note-textarea').value.trim();
+            saveTasks();
+            renderSummaryCard();
+            closeModal('modal-hero-note');
+            showToast('Catatan disimpan');
+        });
+
+        // ===== NOTES TAB =====
+        function renderNotes() {
+            const list = document.getElementById('notes-list');
+            if (!notes.length) {
+                list.innerHTML = `<div class="py-16 text-center text-xs text-zinc-500">Belum ada catatan. Tekan + untuk membuat catatan.</div>`;
+                return;
+            }
+            list.innerHTML = notes.map(n => `
+                <div class="p-4 rounded-2xl bg-android-surface border border-android-border flex items-start justify-between gap-3 cursor-pointer active:scale-[0.99] transition" onclick="openEditNote('${n.id}')">
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-sm font-semibold text-white truncate">${escapeHtml(n.title)}</h3>
+                        <p class="text-xs text-zinc-400 mt-1 whitespace-pre-line line-clamp-3">${escapeHtml(n.body || 'Kosong')}</p>
+                    </div>
+                    <button onclick="event.stopPropagation(); deleteNote('${n.id}')" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path></svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function openAddNote() {
+            document.getElementById('note-form-title').textContent = 'Tambah Catatan';
+            document.getElementById('note-id').value = '';
+            document.getElementById('note-title').value = '';
+            document.getElementById('note-body').value = '';
+            openModal('modal-note-form');
+        }
+
+        window.openEditNote = function(id) {
+            const n = notes.find(x => x.id === id);
+            if (!n) return;
+            document.getElementById('note-form-title').textContent = 'Edit Catatan';
+            document.getElementById('note-id').value = n.id;
+            document.getElementById('note-title').value = n.title;
+            document.getElementById('note-body').value = n.body || '';
+            openModal('modal-note-form');
+        };
+
+        window.deleteNote = function(id) {
+            notes = notes.filter(n => n.id !== id);
+            saveNotes();
+            renderNotes();
+            showToast('Catatan dihapus');
+        };
+
+        document.getElementById('note-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const id = document.getElementById('note-id').value;
+            const title = document.getElementById('note-title').value.trim();
+            const body = document.getElementById('note-body').value.trim();
+            if (id) {
+                const idx = notes.findIndex(n => n.id === id);
+                if (idx !== -1) notes[idx] = { id, title, body };
+                showToast('Catatan diperbarui');
+            } else {
+                notes.unshift({ id: `n-${Date.now()}`, title, body });
+                showToast('Catatan ditambahkan');
+            }
+            saveNotes();
+            renderNotes();
+            closeModal('modal-note-form');
+        });
+
+        // ===== SPIN WHEEL =====
+        const spinColors = ['#F59E0B', '#27272E', '#D97706', '#3F3F46', '#B45309', '#52525B'];
+        let spinAngle = 0;
+        let isSpinning = false;
+
+        function drawSpinWheel() {
+            const canvas = document.getElementById('spin-canvas');
+            const size = 240;
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const r = size / 2;
+            ctx.clearRect(0, 0, size, size);
+
+            if (!spinItems.length) {
+                ctx.fillStyle = '#1C1C21';
+                ctx.beginPath();
+                ctx.arc(r, r, r - 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#A1A1AA';
+                ctx.font = '12px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('Tambah pilihan', r, r + 4);
+                return;
+            }
+
+            const arc = (Math.PI * 2) / spinItems.length;
+            spinItems.forEach((item, i) => {
+                const start = spinAngle + i * arc;
+                ctx.beginPath();
+                ctx.moveTo(r, r);
+                ctx.arc(r, r, r - 4, start, start + arc);
+                ctx.fillStyle = spinColors[i % spinColors.length];
+                ctx.fill();
+                ctx.strokeStyle = '#0D0D10';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(r, r);
+                ctx.rotate(start + arc / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 11px Inter';
+                ctx.fillText(item.slice(0, 14), r - 14, 4);
+                ctx.restore();
+            });
+        }
+
+        function renderSpinItems() {
+            const el = document.getElementById('spin-items-list');
+            el.innerHTML = spinItems.map((item, i) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-android-card border border-android-border text-xs text-zinc-200">
+                    ${escapeHtml(item)}
+                    <button onclick="removeSpinItem(${i})" class="text-zinc-500 hover:text-red-400">×</button>
+                </span>
+            `).join('');
+            drawSpinWheel();
+        }
+
+        window.removeSpinItem = function(idx) {
+            spinItems.splice(idx, 1);
+            saveSpinItems();
+            renderSpinItems();
+        };
+
+        document.getElementById('btn-add-spin-item').addEventListener('click', () => {
+            const inp = document.getElementById('spin-item-input');
+            const val = inp.value.trim();
+            if (!val) return;
+            spinItems.push(val);
+            inp.value = '';
+            saveSpinItems();
+            renderSpinItems();
+        });
+
+        document.getElementById('btn-spin-now').addEventListener('click', () => {
+            if (isSpinning || spinItems.length < 2) {
+                if (spinItems.length < 2) showToast('Minimal 2 pilihan');
+                return;
+            }
+            isSpinning = true;
+            document.getElementById('spin-result').textContent = 'Memutar...';
+            const duration = 2600;
+            const startTime = performance.now();
+            const startAngle = spinAngle;
+            const totalRotation = Math.PI * 2 * (5 + Math.random() * 3);
+
+            function frame(now) {
+                const progress = Math.min((now - startTime) / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+                spinAngle = startAngle + totalRotation * ease;
+                drawSpinWheel();
+                if (progress < 1) {
+                    requestAnimationFrame(frame);
+                } else {
+                    isSpinning = false;
+                    const norm = ((Math.PI * 1.5 - spinAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+                    const idx = Math.floor(norm / ((Math.PI * 2) / spinItems.length));
+                    document.getElementById('spin-result').textContent = `Hasil: ${spinItems[idx]}`;
+                }
+            }
+            requestAnimationFrame(frame);
+        });
+
+        function renderSpinSetlists() {
+            const el = document.getElementById('spin-setlists-container');
+            if (!spinSetlists.length) {
+                el.innerHTML = `<p class="text-xs text-zinc-500">Belum ada setlist tersimpan.</p>`;
+                return;
+            }
+            el.innerHTML = spinSetlists.map(s => `
+                <div class="p-2.5 rounded-xl bg-android-card border border-android-border flex items-center justify-between gap-2">
+                    <button onclick="loadSpinSetlist('${s.id}')" class="text-left flex-1 min-w-0">
+                        <p class="text-xs font-semibold text-white truncate">${escapeHtml(s.name)}</p>
+                        <p class="text-[11px] text-zinc-500">${s.items.length} pilihan</p>
+                    </button>
+                    <button onclick="deleteSpinSetlist('${s.id}')" class="text-xs text-red-400 px-2 py-1">Hapus</button>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('btn-save-setlist').addEventListener('click', () => {
+            const name = document.getElementById('spin-setlist-name').value.trim();
+            if (!name || !spinItems.length) {
+                showToast('Isi nama setlist & minimal 1 pilihan');
+                return;
+            }
+            spinSetlists.unshift({ id: `s-${Date.now()}`, name, items: [...spinItems] });
+            document.getElementById('spin-setlist-name').value = '';
+            saveSpinSetlists();
+            renderSpinSetlists();
+            showToast('Setlist disimpan');
+        });
+
+        window.loadSpinSetlist = function(id) {
+            const s = spinSetlists.find(x => x.id === id);
+            if (!s) return;
+            spinItems = [...s.items];
+            saveSpinItems();
+            renderSpinItems();
+            showToast(`Setlist "${s.name}" dimuat`);
+        };
+
+        window.deleteSpinSetlist = function(id) {
+            spinSetlists = spinSetlists.filter(x => x.id !== id);
+            saveSpinSetlists();
+            renderSpinSetlists();
+        };
+
+        // ===== NAVIGASI & EVENT =====
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeTab = btn.dataset.tab;
+                document.getElementById('tab-home').classList.toggle('hidden', activeTab !== 'home');
+                document.getElementById('tab-notes').classList.toggle('hidden', activeTab !== 'notes');
+                document.getElementById('tab-spin').classList.toggle('hidden', activeTab !== 'spin');
+                document.getElementById('fab-add').classList.toggle('hidden', activeTab === 'spin');
+
+                document.querySelectorAll('.nav-btn').forEach(b => {
+                    const active = b.dataset.tab === activeTab;
+                    b.classList.toggle('text-accent', active);
+                    b.classList.toggle('text-zinc-400', !active);
+                });
+                if (activeTab === 'spin') drawSpinWheel();
+            });
+        });
+
+        document.getElementById('fab-add').addEventListener('click', () => {
+            if (activeTab === 'notes') openAddNote();
+            else openAddTaskModal(selectedDate);
+        });
+
+        document.getElementById('btn-add-from-day').addEventListener('click', () => openAddTaskModal(selectedDate));
+
+        document.getElementById('btn-prev-month').addEventListener('click', () => {
+            calMonth--;
+            if (calMonth < 0) { calMonth = 11; calYear--; }
+            renderCalendar();
+        });
+
+        document.getElementById('btn-next-month').addEventListener('click', () => {
+            calMonth++;
+            if (calMonth > 11) { calMonth = 0; calYear++; }
+            renderCalendar();
+        });
+
+        document.getElementById('btn-today').addEventListener('click', () => {
+            const now = new Date();
+            calYear = now.getFullYear();
+            calMonth = now.getMonth();
+            selectedDate = getTodayISO();
+            renderCalendar();
+            renderSummaryCard();
+        });
+
+        // ===== INIT =====
+        renderSummaryCard();
+        renderCalendar();
+        renderNotes();
+        renderSpinItems();
+        renderSpinSetlists();
+        setInterval(renderSummaryCard, 15000);
+    </script>
+</body>
+</html>

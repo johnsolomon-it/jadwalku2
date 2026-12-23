@@ -1,0 +1,6 @@
+{
+  "name": "JadwalKu",
+  "description": "Aplikasi jadwal harian dengan kalender interaktif, catatan, pengingat alarm, dan spin wheel pilihan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
